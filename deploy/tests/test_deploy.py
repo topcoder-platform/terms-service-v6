@@ -165,7 +165,7 @@ class DeploymentTests(unittest.TestCase):
         auth.assert_called_once_with(manifest, 'test-oidc-token')
         self.assertEqual(manifest['accountId'], '409275337247')
         self.assertEqual(manifest['deployRoleArn'], f'arn:aws:iam::409275337247:role/{r.APP}-prod-deploy')
-        self.assertEqual(manifest['cluster'], 'terms-service-serverless')
+        self.assertEqual(manifest['cluster'], 'Member')
         self.assertEqual(manifest['service'], r.APP)
         self.assertEqual(manifest['taskFamily'], r.APP)
         self.assertEqual(deploy.call_args.args[1], manifest)
