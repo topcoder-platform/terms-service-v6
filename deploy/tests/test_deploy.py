@@ -31,13 +31,15 @@ class DeploymentTests(unittest.TestCase):
                     'CIRCLE_PROJECT_REPONAME': r.APP, 'CIRCLE_SHA1': 'a' * 40,
                     'CIRCLE_BUILD_NUM': '42', 'CIRCLE_OIDC_TOKEN_V3': 'test-oidc-token'}
 
-    def test_only_image_changes_and_task_configuration_is_preserved(self):
+    def test_dev_registration_sets_image_user_and_platform_and_preserves_other_fields(self):
         original = deepcopy(self.task)
         r.validate_runtime(self.task, self.m)
         request = r.d.task_request(self.m, self.task, [], {r.CONTAINER: self.image}, self.checks)
         expected = deepcopy(self.task)
         expected.pop('status')
         expected['containerDefinitions'][0]['image'] = self.image
+        expected['containerDefinitions'][0]['user'] = 'node'
+        expected['runtimePlatform'] = {'operatingSystemFamily': 'LINUX', 'cpuArchitecture': 'X86_64'}
         self.assertEqual(request, expected)
         self.assertEqual(self.task, original)
 
@@ -165,7 +167,7 @@ class DeploymentTests(unittest.TestCase):
         auth.assert_called_once_with(manifest, 'test-oidc-token')
         self.assertEqual(manifest['accountId'], '409275337247')
         self.assertEqual(manifest['deployRoleArn'], f'arn:aws:iam::409275337247:role/{r.APP}-prod-deploy')
-        self.assertEqual(manifest['cluster'], 'terms-service-serverless')
+        self.assertEqual(manifest['cluster'], 'Member')
         self.assertEqual(manifest['service'], r.APP)
         self.assertEqual(manifest['taskFamily'], r.APP)
         self.assertEqual(deploy.call_args.args[1], manifest)

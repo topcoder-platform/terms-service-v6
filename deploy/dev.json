@@ -6,7 +6,7 @@
   "deployRoleArn": "arn:aws:iam::811668436784:role/terms-service-v6-dev-deploy",
   "taskRoleArn": null,
   "executionRoleArn": "arn:aws:iam::811668436784:role/ecsTaskExecutionRole",
-  "cluster": "terms-service-serverless",
+  "cluster": "Member",
   "service": "terms-service-v6",
   "taskFamily": "terms-service-v6",
   "circleciOrgId": "947bef5e-1669-415d-b83c-4fc85155b7df",
@@ -15,5 +15,13 @@
   "branch": "develop",
   "images": {
     "terms-service-container": "terms-service-v6"
+  },
+  "imageUsers": {
+    "terms-service-container": "node"
+  },
+  "devJwtParameters": {
+    "terms-service-container": [
+      "/config/common/global-appvar/JWT_ISSUER_POLICIES"
+    ]
   }
 }

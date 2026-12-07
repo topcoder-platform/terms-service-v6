@@ -58,7 +58,10 @@ def validate_runtime(task, manifest):
             reference = secret['valueFrom'].removeprefix(arn_prefix)
             shared_denylist = (secret['name'] in DENYLIST_NAMES and
                                reference == '/config/common/global-appvar/' + secret['name'])
-            d.require((reference.startswith(prefix) and len(reference) > len(prefix)) or shared_denylist,
+            shared_policy = (manifest.get('environment') == 'dev' and container['name'] == CONTAINER
+                             and secret['name'] == 'JWT_ISSUER_POLICIES'
+                             and reference == '/config/common/global-appvar/JWT_ISSUER_POLICIES')
+            d.require((reference.startswith(prefix) and len(reference) > len(prefix)) or shared_denylist or shared_policy,
                       'Runtime parameters must use the service namespace or the exact shared denylist reference')
         if container['name'] == CONTAINER:
             application.append(container)
