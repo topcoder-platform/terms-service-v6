@@ -39,6 +39,10 @@ class DeploymentTests(unittest.TestCase):
         expected.pop('status')
         expected['containerDefinitions'][0]['image'] = self.image
         expected['containerDefinitions'][0]['user'] = 'node'
+        expected['containerDefinitions'][0]['secrets'].append({
+            'name': 'JWT_ISSUER_POLICIES',
+            'valueFrom': r.d.arn(self.m, 'ssm', 'parameter/config/common/global-appvar/JWT_ISSUER_POLICIES'),
+        })
         expected['runtimePlatform'] = {'operatingSystemFamily': 'LINUX', 'cpuArchitecture': 'X86_64'}
         self.assertEqual(request, expected)
         self.assertEqual(self.task, original)
