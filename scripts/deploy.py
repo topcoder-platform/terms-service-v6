@@ -31,6 +31,11 @@ def task_request(manifest, task, tags, images, health_checks=None):
     for container in request['containerDefinitions']:
         if container['name'] == CONTAINER:
             bind_global_denylists(container)
+            if manifest.get('environment') == 'dev' and manifest.get('devJwtParameters'):
+                # Align the route guard's independent issuer check with the dev RSA policy.
+                refs = [item for item in container['secrets'] if item['name'] != 'VALID_ISSUERS']
+                container['secrets'] = refs + [{'name': 'VALID_ISSUERS',
+                    'valueFrom': '/config/terms-service-v6/appvar/RS256_VALID_ISSUERS'}]
     validate_runtime(request, manifest)
     return request
 
