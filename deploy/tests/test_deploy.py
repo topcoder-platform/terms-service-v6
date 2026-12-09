@@ -13,7 +13,15 @@ r = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(r)
 
 
-class DeploymentTests(unittest.TestCase):
+CIRCLE_ENV = {
+    'CIRCLE_BRANCH': 'develop', 'CIRCLE_PROJECT_USERNAME': 'topcoder-platform',
+    'CIRCLE_PROJECT_REPONAME': r.APP, 'CIRCLE_SHA1': 'a' * 40,
+    'CIRCLE_BUILD_NUM': '42', 'CIRCLE_OIDC_TOKEN_V3': 'test-oidc-token',
+}
+
+
+@unittest.skipIf(os.environ.get('TEST_DEPLOY_ENV') == 'prod', 'Requires the dev deployment suite')
+class DevelopmentTests(unittest.TestCase):
     def setUp(self):
         self.m = r.d.read_manifest(ROOT / 'deploy/dev.json')
         self.checks = json.loads((ROOT / 'deploy/health-checks.json').read_text())
@@ -27,9 +35,7 @@ class DeploymentTests(unittest.TestCase):
                 'secrets': [{'name': name, 'valueFrom': f'/config/{r.APP}/appvar/{name}'}
                             for name in ['POSTGRES_URL', 'JWT_AUDIENCE']]}],
         }
-        self.env = {'CIRCLE_BRANCH': 'develop', 'CIRCLE_PROJECT_USERNAME': 'topcoder-platform',
-                    'CIRCLE_PROJECT_REPONAME': r.APP, 'CIRCLE_SHA1': 'a' * 40,
-                    'CIRCLE_BUILD_NUM': '42', 'CIRCLE_OIDC_TOKEN_V3': 'test-oidc-token'}
+        self.env = dict(CIRCLE_ENV)
 
     def test_dev_registration_sets_image_user_and_platform_and_preserves_other_fields(self):
         original = deepcopy(self.task)
@@ -161,31 +167,6 @@ class DeploymentTests(unittest.TestCase):
         updates = [c for c in aws.call.call_args_list if c.args[1] == 'update-service']
         self.assertEqual(len(updates), 1)
 
-    def test_master_release_uses_production_oidc_and_target(self):
-        manifest = r.d.read_manifest(ROOT / 'deploy/prod.json')
-        env = {**self.env, 'CIRCLE_BRANCH': 'master'}
-        with patch.dict(os.environ, env, clear=True), patch.object(r.d, 'authenticate') as auth, \
-             patch.object(r.d, 'Publisher'), patch.object(r.d, 'deploy', return_value={}) as deploy, \
-             patch('builtins.print'):
-            r.main([str(ROOT / 'deploy/prod.json')])
-        auth.assert_called_once_with(manifest, 'test-oidc-token')
-        self.assertEqual(manifest['accountId'], '409275337247')
-        self.assertEqual(manifest['deployRoleArn'], f'arn:aws:iam::409275337247:role/{r.APP}-prod-deploy')
-        self.assertEqual(manifest['cluster'], 'Member')
-        self.assertEqual(manifest['service'], r.APP)
-        self.assertEqual(manifest['taskFamily'], r.APP)
-        self.assertEqual(deploy.call_args.args[1], manifest)
-
-    def test_develop_cannot_deploy_production(self):
-        with patch.dict(os.environ, self.env, clear=True), patch.object(r.d, 'authenticate') as auth:
-            with self.assertRaises(r.d.DeployError):
-                r.main([str(ROOT / 'deploy/prod.json')])
-            auth.assert_not_called()
-
-    def test_production_template_cannot_be_used_as_a_deployment_manifest(self):
-        with self.assertRaises(r.d.DeployError):
-            r.d.read_manifest(ROOT / 'deploy/prod.example.json')
-
     def test_request_binds_shared_denylists_without_mutating_the_live_snapshot(self):
         original = deepcopy(self.task)
         request = r.task_request(self.m, self.task, [], {r.CONTAINER: self.image}, self.checks)
@@ -237,6 +218,34 @@ class DeploymentTests(unittest.TestCase):
             with self.assertRaisesRegex(r.d.DeployError, 'Registered task configuration differs'):
                 r.run_release(aws, self.m, {r.CONTAINER: r.APP + ':candidate'},
                               'a' * 40 + '-42', publisher, self.checks)
+
+
+@unittest.skipIf(os.environ.get('TEST_DEPLOY_ENV') == 'dev', 'Requires the production deployment suite')
+class ProductionTests(unittest.TestCase):
+    def test_master_release_uses_production_oidc_and_target(self):
+        manifest = r.d.read_manifest(ROOT / 'deploy/prod.json')
+        env = {**CIRCLE_ENV, 'CIRCLE_BRANCH': 'master'}
+        with patch.dict(os.environ, env, clear=True), patch.object(r.d, 'authenticate') as auth, \
+             patch.object(r.d, 'Publisher'), patch.object(r.d, 'deploy', return_value={}) as deploy, \
+             patch('builtins.print'):
+            r.main([str(ROOT / 'deploy/prod.json')])
+        auth.assert_called_once_with(manifest, 'test-oidc-token')
+        self.assertEqual(manifest['accountId'], '409275337247')
+        self.assertEqual(manifest['deployRoleArn'], f'arn:aws:iam::409275337247:role/{r.APP}-prod-deploy')
+        self.assertEqual(manifest['cluster'], 'Member')
+        self.assertEqual(manifest['service'], r.APP)
+        self.assertEqual(manifest['taskFamily'], r.APP)
+        self.assertEqual(deploy.call_args.args[1], manifest)
+
+    def test_develop_cannot_deploy_production(self):
+        with patch.dict(os.environ, CIRCLE_ENV, clear=True), patch.object(r.d, 'authenticate') as auth:
+            with self.assertRaises(r.d.DeployError):
+                r.main([str(ROOT / 'deploy/prod.json')])
+            auth.assert_not_called()
+
+    def test_production_template_cannot_be_used_as_a_deployment_manifest(self):
+        with self.assertRaises(r.d.DeployError):
+            r.d.read_manifest(ROOT / 'deploy/prod.example.json')
 
 
 if __name__ == '__main__':
