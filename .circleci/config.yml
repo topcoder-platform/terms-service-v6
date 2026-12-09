@@ -5,6 +5,11 @@ executors:
       - image: cimg/aws@sha256:4cf3768db00ddf9bc439b8c84e8a60c11a14edf81c8baf76f74132144f8340d5
 commands:
   checkout-suite:
+    parameters:
+      environment:
+        type: enum
+        enum: [branch, dev, prod]
+        default: branch
     steps:
       - run:
           name: Verify the pinned ECS deployment suite
@@ -12,9 +17,14 @@ commands:
             set -euo pipefail
             git init --quiet /tmp/tc-deploy-scripts
             git -C /tmp/tc-deploy-scripts remote add origin https://github.com/topcoder-platform/tc-deploy-scripts.git
+            suite_branch=${CIRCLE_BRANCH:-}
+            case "<< parameters.environment >>" in
+              dev) suite_branch=develop ;;
+              prod) suite_branch=master ;;
+            esac
             suite_ref=de46c9505bc6815ae12839779c1d07c7d17c0817
             suite_sha=de46c9505bc6815ae12839779c1d07c7d17c0817
-            case "${CIRCLE_BRANCH:-}" in
+            case "$suite_branch" in
               dev|develop|feat/dev-identity-rs256)
                 suite_ref=0a133f37567d02182e3264cc7d85612112657089
                 suite_sha=$suite_ref
@@ -40,10 +50,17 @@ jobs:
       - run: npm run test:integration
       - run: npm audit --audit-level=low
   deployment-checks:
+    parameters:
+      environment:
+        type: enum
+        enum: [dev, prod]
+    environment:
+      TEST_DEPLOY_ENV: << parameters.environment >>
     executor: reviewed
     steps:
       - checkout
-      - checkout-suite
+      - checkout-suite:
+          environment: << parameters.environment >>
       - run: python3 -m unittest discover -s deploy/tests -v
       - run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
       - run: python3 -m unittest discover -s /tmp/tc-deploy-scripts/tests -q
@@ -95,7 +112,10 @@ workflows:
   build:
     jobs:
       - verify
-      - deployment-checks
+      - deployment-checks:
+          matrix:
+            parameters:
+              environment: [dev, prod]
       - build:
           requires: [verify, deployment-checks]
       - deploy:
