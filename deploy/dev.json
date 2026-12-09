@@ -15,5 +15,13 @@
   "branch": "develop",
   "images": {
     "terms-service-container": "terms-service-v6"
+  },
+  "imageUsers": {
+    "terms-service-container": "node"
+  },
+  "devJwtParameters": {
+    "terms-service-container": [
+      "/config/common/global-appvar/JWT_ISSUER_POLICIES"
+    ]
   }
 }
