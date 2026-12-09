@@ -14,6 +14,7 @@ import tcdeploy as d
 APP = 'terms-service-v6'
 CONTAINER = 'terms-service-container'
 ROOT = Path(__file__).resolve().parents[1]
+ISSUER_POLICY = '/config/common/global-appvar/JWT_ISSUER_POLICIES'
 DENYLIST_NAMES = ('ACCESS_CONTROL_BLOCKED_SUBJECTS', 'ACCESS_CONTROL_BLOCKED_USER_IDS')
 SUITE_TASK_REQUEST = d.task_request
 
@@ -31,8 +32,11 @@ def task_request(manifest, task, tags, images, health_checks=None):
     for container in request['containerDefinitions']:
         if container['name'] == CONTAINER:
             bind_global_denylists(container)
-            if manifest.get('environment') == 'dev' and manifest.get('devJwtParameters'):
-                # Align the route guard's independent issuer check with the dev RSA policy.
+            if manifest['environment'] == 'prod':
+                container['secrets'] = [s for s in container['secrets'] if s['name'] != 'JWT_ISSUER_POLICIES']
+                container['secrets'].append({'name': 'JWT_ISSUER_POLICIES', 'valueFrom': ISSUER_POLICY})
+            if manifest['environment'] == 'prod' or manifest.get('devJwtParameters'):
+                # Align the route guard's independent issuer check with the RSA policy.
                 refs = [item for item in container['secrets'] if item['name'] != 'VALID_ISSUERS']
                 container['secrets'] = refs + [{'name': 'VALID_ISSUERS',
                     'valueFrom': '/config/terms-service-v6/appvar/RS256_VALID_ISSUERS'}]
@@ -63,11 +67,11 @@ def validate_runtime(task, manifest):
             reference = secret['valueFrom'].removeprefix(arn_prefix)
             shared_denylist = (secret['name'] in DENYLIST_NAMES and
                                reference == '/config/common/global-appvar/' + secret['name'])
-            shared_policy = (manifest.get('environment') == 'dev' and container['name'] == CONTAINER
+            shared_policy = (manifest.get('environment') in ('dev', 'prod') and container['name'] == CONTAINER
                              and secret['name'] == 'JWT_ISSUER_POLICIES'
-                             and reference == '/config/common/global-appvar/JWT_ISSUER_POLICIES')
+                             and reference == ISSUER_POLICY)
             d.require((reference.startswith(prefix) and len(reference) > len(prefix)) or shared_denylist or shared_policy,
-                      'Runtime parameters must use the service namespace or the exact shared denylist reference')
+                      'Unexpected runtime parameter reference')
         if container['name'] == CONTAINER:
             application.append(container)
     d.require(len(application) == 1, 'Expected exactly one Terms application container')
