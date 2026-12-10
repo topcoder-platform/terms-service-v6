@@ -1,5 +1,11 @@
 # terms-service-v6 — Data flow and classification
 
+## Personally identifiable information (PII)
+
+**DocuSign exchange.** For a signing session, the service looks up the member and supplies the signer’s first and last name, email, handle and applicable template fields to DocuSign. The recipient-view URL grants access to a signing session and requires restricted handling. [docusign.service.ts](../src/docusign.service.ts)
+
+**Agreement records.** The terms database associates member IDs with envelopes, terms definitions, acceptance or bans. A generic terms document may be widely available while an individual’s signing or acceptance history remains restricted. [schema.prisma](../prisma/schema.prisma) · [terms.service.ts](../src/terms.service.ts)
+
 ## Data in motion
 
 Resolve the requested terms and validate access for the target operation. For agreement operations, resolve the member, applicable terms and constraints. Persist agreement state or initiate the DocuSign flow as applicable. Completion of an external signing session is reconciled through Terms Receiver.
