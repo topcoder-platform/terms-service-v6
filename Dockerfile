@@ -10,7 +10,7 @@ COPY scripts/package-core-runtime.mjs ./scripts/package-core-runtime.mjs
 RUN npm run build && npm prune --omit=dev --omit=optional --ignore-scripts \
     && node scripts/package-core-runtime.mjs
 
-FROM alpine:3.24 AS runtime
+FROM alpine:3.25 AS runtime
 RUN apk upgrade --no-cache \
     && apk add --no-cache ca-certificates 'nodejs-current~26.13.1' 'busybox>=1.37.0-r32' 'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'zlib>=1.4-r0' \
     && addgroup -S -g 1000 node \
