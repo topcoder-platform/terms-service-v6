@@ -1,0 +1,48 @@
+# Trivy reports every third-party license found in the npm lockfile as a
+# code-scanning finding. The licenses below were reviewed for this service and
+# are accepted; each exception is limited to package-lock.json so a license
+# introduced in any other manifest is still reported.
+licenses:
+  - id: MIT
+    paths:
+      - "package-lock.json"
+    statement: "Permissive license approved for runtime and development dependencies."
+  - id: Apache-2.0
+    paths:
+      - "package-lock.json"
+    statement: "Permissive license approved for runtime and development dependencies."
+  - id: ISC
+    paths:
+      - "package-lock.json"
+    statement: "Permissive license approved for runtime and development dependencies."
+  - id: BSD-3-Clause
+    paths:
+      - "package-lock.json"
+    statement: "Permissive license approved for runtime and development dependencies."
+  # postgres and robust-predicates are public-domain dedications pulled in by the
+  # Prisma CLI (devOptional); they are pruned from the runtime image.
+  - id: Unlicense
+    paths:
+      - "package-lock.json"
+    statement: "Public-domain dedication; dev-only Prisma CLI dependencies pruned from the image."
+  - id: "MIT and ISC"
+    paths:
+      - "package-lock.json"
+    statement: "Both component licenses are permissive; @visx/vendor is a dev-only Prisma Studio dependency."
+  - id: BSD-2-Clause
+    paths:
+      - "package-lock.json"
+    statement: "Permissive license approved for runtime and development dependencies."
+  # elkjs (EPL-2.0, weak copyleft) is used only by Prisma Studio's schema graph
+  # view: prisma (devDependency) -> @prisma/studio-core -> elkjs. It is marked
+  # devOptional in the lockfile, is never imported by the service, is not
+  # modified, and is removed from the runtime image by
+  # `npm prune --omit=dev --omit=optional`.
+  - id: EPL-2.0
+    paths:
+      - "package-lock.json"
+    statement: "elkjs is a dev-only Prisma Studio dependency, unmodified and absent from the runtime image."
+  - id: "0BSD"
+    paths:
+      - "package-lock.json"
+    statement: "Public-domain-equivalent permissive license (tslib)."
