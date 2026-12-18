@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@nestjs/core": "12.6.3",
-    "@nestjs/common": "12.6.3",
+    "@nestjs/common": "12.7.0",
     "@nestjs/platform-express": "12.6.3",
     "@prisma/client": "7.10.1",
     "@prisma/adapter-pg": "7.10.1",
